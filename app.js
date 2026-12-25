@@ -352,7 +352,7 @@ function base64ToBytes(value) {
 }
 
 async function decryptDashboard(password, payload) {
-  if (payload.version !== 1 || payload.kdf !== "PBKDF2-SHA256") throw new Error("不支持的加密格式");
+  if (payload.version !== 2 || payload.kdf !== "PBKDF2-SHA256" || payload.compression !== "gzip") throw new Error("不支持的加密格式");
   const encoder = new TextEncoder();
   const keyMaterial = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
   const salt = base64ToBytes(payload.salt);
@@ -365,8 +365,10 @@ async function decryptDashboard(password, payload) {
   const key = await crypto.subtle.importKey("raw", keyBits, { name: "AES-GCM" }, false, ["decrypt"]);
   const encrypted = base64ToBytes(payload.cipherText);
   const iv = base64ToBytes(payload.iv);
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, encrypted);
-  return JSON.parse(new TextDecoder().decode(plaintext));
+  const compressed = new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, encrypted));
+  const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+  const plaintext = await new Response(stream).text();
+  return JSON.parse(plaintext);
 }
 
 function showUnlock(message = "") {
@@ -378,9 +380,12 @@ function showUnlock(message = "") {
 }
 
 async function loadDashboard(password) {
-  const response = await fetch("./dashboard.enc.json", { cache: "no-store" });
+  const button = $("#unlockForm button");
+  button.textContent = "正在加载…";
+  const response = await fetch("./dashboard.enc.json", { cache: "no-store", signal: AbortSignal.timeout(20000) });
   if (!response.ok) throw new Error(`加密数据加载失败（${response.status}）`);
   const payload = await response.json();
+  button.textContent = "正在解密…";
   state.data = await decryptDashboard(password, payload);
   $("#generatedAt").textContent = `数据时间：${new Date(state.data.generatedAt).toLocaleString("zh-CN")} · 统计区间 ${state.data.dateRange.start} 至 ${state.data.dateRange.end}`;
   $("#sampleBadge").hidden = !state.data.isSample;
@@ -403,7 +408,7 @@ async function init() {
     const button = $("#unlockForm button");
     $("#unlockError").textContent = "";
     button.disabled = true;
-    button.textContent = "正在解密…";
+    button.textContent = "正在加载…";
     try {
       await loadDashboard(password);
       sessionStorage.setItem(accessStorageKey, password);
@@ -413,7 +418,9 @@ async function init() {
       button.textContent = "解锁查看";
       $("#unlockError").textContent = error instanceof Error && error.name === "OperationError"
         ? "密码不正确，请重试。"
-        : `解锁失败：${error.message}`;
+        : error instanceof Error && error.name === "TimeoutError"
+          ? "加密数据加载超时，请检查网络后重试。"
+          : `解锁失败：${error.message}`;
     }
   });
 
