@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>智牛复训进度看板</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <link rel="stylesheet" href="./unlock.css" />
+  </head>
+  <body class="locked">
+    <section class="unlock-screen" id="unlockScreen" hidden>
+      <form class="unlock-card" id="unlockForm">
+        <div class="unlock-mark">复</div>
+        <h1>复训进度看板</h1>
+        <p>本页面包含加密的学生学习记录，请输入访问密码解锁。</p>
+        <label for="accessPassword">访问密码</label>
+        <input id="accessPassword" name="password" type="password" autocomplete="current-password" required autofocus />
+        <button type="submit">解锁查看</button>
+        <div class="unlock-error" id="unlockError" role="alert"></div>
+        <small>密码仅在本机浏览器会话中使用，关闭会话后需重新输入。</small>
+      </form>
+    </section>
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">ZHINIU RETRAINING DASHBOARD</p>
+        <h1>复训进度看板</h1>
+        <p class="subtitle" id="generatedAt">正在加载数据…</p>
+      </div>
+      <div class="topbar-actions">
+        <span class="badge" id="sampleBadge" hidden>示例数据</span>
+        <button class="button secondary" id="exportBtn">导出当前名单</button>
+        <button class="button secondary" id="logoutBtn" hidden>锁定看板</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="notice" id="notice" hidden></section>
+
+      <section class="stats" id="stats"></section>
+
+      <section class="panel">
+        <div class="panel-head">
+          <div class="tabs">
+            <button class="tab active" data-view="students">学员进度</button>
+            <button class="tab" data-view="monthly">月度复训次数</button>
+            <button class="tab" data-view="reconciliation">8—12 月核对</button>
+          </div>
+          <div class="filters" id="filters">
+            <input id="searchInput" type="search" placeholder="搜索姓名 / 班级" />
+            <select id="classFilter">
+              <option value="">全部班级</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="studentsView">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>学员</th>
+                  <th>班级</th>
+                  <th>阅读篇数</th>
+                  <th>平均正确率</th>
+                  <th>生难词抽查</th>
+                  <th>单词默写</th>
+                  <th>微语境</th>
+                  <th>造句</th>
+                  <th>最近学习</th>
+                  <th>操作</th>
+                </tr>
+              </thead>
+              <tbody id="studentRows"></tbody>
+            </table>
+          </div>
+          <p class="footnote">统计口径：同一学员同一天同一活动默认只记一次；配置班表时间段后按“日期 + 时间段”再去重。进阶造句默认 10 题/次。</p>
+        </div>
+
+        <div id="monthlyView" hidden>
+          <div class="reconciliation-head">
+            <p>按智牛打印记录统计实际复训课次；同一天同一时间段只计一次，可用于月度总结核对。</p>
+            <button class="button secondary" id="exportMonthlyBtn">导出月度次数</button>
+          </div>
+          <div class="stats monthly-summary" id="monthlySummary"></div>
+          <div class="table-wrap">
+            <table>
+              <thead id="monthlyHead"></thead>
+              <tbody id="monthlyRows"></tbody>
+            </table>
+          </div>
+          <p class="footnote">说明：未关联智牛的学员显示“—”；次数来自系统打印/课次记录，不等同于课堂出勤，导入班表后可进一步核对。</p>
+        </div>
+
+        <div id="reconciliationView" hidden>
+          <div class="reconciliation-head">
+            <p>将系统记录与 `config/class-records.csv` 班表核对；未导入班表时仅展示系统侧记录。</p>
+            <select id="statusFilter">
+              <option value="">全部状态</option>
+              <option value="一致">一致</option>
+              <option value="不一致">不一致</option>
+              <option value="课堂有记录，系统无">课堂有记录，系统无</option>
+              <option value="系统有记录，班表无">系统有记录，班表无</option>
+              <option value="系统中未找到学员">系统中未找到学员</option>
+            </select>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>日期</th>
+                  <th>时间段</th>
+                  <th>学员</th>
+                  <th>班级</th>
+                  <th>状态</th>
+                  <th>差异说明</th>
+                </tr>
+              </thead>
+              <tbody id="reconciliationRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="drawer" id="drawer" hidden>
+      <div class="drawer-backdrop" id="drawerBackdrop"></div>
+      <section class="drawer-panel">
+        <div class="drawer-head">
+          <div>
+            <p class="eyebrow">STUDENT DETAIL</p>
+            <h2 id="detailName"></h2>
+            <p id="detailMeta" class="muted"></p>
+          </div>
+          <button class="icon-button" id="closeDrawer" aria-label="关闭">×</button>
+        </div>
+        <div id="detailContent"></div>
+      </section>
+    </aside>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
