@@ -365,9 +365,7 @@ async function decryptDashboard(password, payload) {
   const key = await crypto.subtle.importKey("raw", keyBits, { name: "AES-GCM" }, false, ["decrypt"]);
   const encrypted = base64ToBytes(payload.cipherText);
   const iv = base64ToBytes(payload.iv);
-  const ciphertext = encrypted.slice(0, -16);
-  const tag = encrypted.slice(-16);
-  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv, tag, tagLength: 128 }, key, ciphertext);
+  const plaintext = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, encrypted);
   return JSON.parse(new TextDecoder().decode(plaintext));
 }
 
